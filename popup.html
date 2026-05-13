@@ -26,12 +26,11 @@
 
     <div class="info">
       <p><strong>+</strong> delays audio (audio plays later)</p>
-      <p><strong>−</strong> delays video (syncs late dubbed audio)</p>
+      <p><strong>−</strong> advances audio (fixes late dubbed audio)</p>
       <hr>
-      <p class="note">Uses Web Audio API for positive offsets and video seeking
-        for negative offsets. May output silence on DRM-protected streams
-        (e.g. Crunchyroll with Widevine). After applying a large positive delay,
-        expect silence for that duration while the buffer fills.</p>
+      <p class="note">Opens a hidden sync tab with the same video.
+        Original tab is muted; audio comes from the sync tab
+        with its timeline shifted by the offset.</p>
     </div>
   </div>
   <script src="popup.js"></script>

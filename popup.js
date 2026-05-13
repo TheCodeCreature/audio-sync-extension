@@ -1,11 +1,13 @@
-/* popup.js – runs inside the extension popup */
+/* popup.js – controls the dual-tab sync workflow */
 
 const offsetInput = document.getElementById("offset");
-const applyBtn   = document.getElementById("apply");
-const resetBtn   = document.getElementById("reset");
+const applyBtn    = document.getElementById("apply");
+const resetBtn    = document.getElementById("reset");
 const increaseBtn = document.getElementById("increase");
 const decreaseBtn = document.getElementById("decrease");
-const statusEl   = document.getElementById("status");
+const statusEl    = document.getElementById("status");
+
+let syncing = false;
 
 /* ── helpers ── */
 
@@ -19,10 +21,9 @@ async function getActiveTab() {
   return tab;
 }
 
-async function sendToContent(message) {
-  const tab = await getActiveTab();
+async function sendToBackground(message) {
   try {
-    return await chrome.tabs.sendMessage(tab.id, message);
+    return await chrome.runtime.sendMessage(message);
   } catch {
     return null;
   }
@@ -31,27 +32,58 @@ async function sendToContent(message) {
 /* ── actions ── */
 
 async function applyOffset(ms) {
-  showStatus("Applying…", "");
-  const res = await sendToContent({ type: "SET_AUDIO_DELAY", delayMs: ms });
+  if (!syncing) {
+    // First apply – start the sync session
+    showStatus("Opening sync tab…", "");
+    const tab = await getActiveTab();
+    const res = await sendToBackground({
+      type: "SYNC_START",
+      tabId: tab.id,
+      offsetMs: ms
+    });
 
-  if (!res) {
-    showStatus("No video found on this page.", "error");
-    return;
-  }
-  if (res.success) {
-    const sign = res.delay > 0 ? "+" : "";
-    showStatus(`Offset applied: ${sign}${res.delay} ms`, "success");
+    if (!res || !res.success) {
+      showStatus(res ? res.error : "Failed to start sync.", "error");
+      return;
+    }
+    syncing = true;
+    const sign = ms > 0 ? "+" : "";
+    showStatus(`Syncing · offset: ${sign}${ms} ms`, "success");
   } else {
-    showStatus(res.error, "error");
+    // Re-sync with new offset
+    showStatus("Re-syncing…", "");
+    const res = await sendToBackground({
+      type: "SYNC_APPLY",
+      offsetMs: ms
+    });
+
+    if (!res || !res.success) {
+      showStatus(res ? res.error : "Failed to re-sync.", "error");
+      return;
+    }
+    const sign = ms > 0 ? "+" : "";
+    showStatus(`Syncing · offset: ${sign}${ms} ms`, "success");
   }
 }
 
+async function resetSync() {
+  offsetInput.value = 0;
+  if (syncing) {
+    await sendToBackground({ type: "SYNC_STOP" });
+    syncing = false;
+  }
+  showStatus("Sync stopped. Tab unmuted.", "success");
+}
+
+/* ── load current state ── */
+
 async function loadCurrentStatus() {
-  const res = await sendToContent({ type: "GET_STATUS" });
-  if (res && res.success && res.initialized) {
-    offsetInput.value = res.delay;
-    const sign = res.delay > 0 ? "+" : "";
-    showStatus(`Current offset: ${sign}${res.delay} ms`, "success");
+  const status = await sendToBackground({ type: "SYNC_STATUS" });
+  if (status && status.active) {
+    syncing = true;
+    offsetInput.value = status.offsetMs;
+    const sign = status.offsetMs > 0 ? "+" : "";
+    showStatus(`Syncing · offset: ${sign}${status.offsetMs} ms`, "success");
   }
 }
 
@@ -62,8 +94,7 @@ applyBtn.addEventListener("click", () => {
 });
 
 resetBtn.addEventListener("click", () => {
-  offsetInput.value = 0;
-  applyOffset(0);
+  resetSync();
 });
 
 increaseBtn.addEventListener("click", () => {
