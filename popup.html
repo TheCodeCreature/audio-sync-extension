@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <h1>🔊 Audio Sync</h1>
+
+    <div class="control-group">
+      <label for="offset">Offset (ms)</label>
+      <div class="input-row">
+        <button id="decrease" title="−100 ms">−</button>
+        <input type="number" id="offset" value="0" step="100" placeholder="0">
+        <button id="increase" title="+100 ms">+</button>
+      </div>
+    </div>
+
+    <div class="button-row">
+      <button id="apply" class="primary">Apply</button>
+      <button id="reset">Reset</button>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <div class="info">
+      <p><strong>+</strong> delays audio (audio plays later)</p>
+      <p><strong>−</strong> delays video (syncs late dubbed audio)</p>
+      <hr>
+      <p class="note">Uses Web Audio API for positive offsets and video seeking
+        for negative offsets. May output silence on DRM-protected streams
+        (e.g. Crunchyroll with Widevine). After applying a large positive delay,
+        expect silence for that duration while the buffer fills.</p>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
