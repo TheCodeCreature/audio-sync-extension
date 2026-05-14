@@ -45,6 +45,16 @@ function waitForTabLoad(tabId) {
   });
 }
 
+/** Poll until a video element is detected in the tab (up to 15s). */
+async function waitForVideo(tabId, timeout = 15000) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    const res = await sendToTab(tabId, { type: "GET_VIDEO_TIME" }, 1, 0);
+    if (res && res.success) return;
+    await sleep(500);
+  }
+}
+
 /* ── Sync operations ── */
 
 async function handleSyncStart(msg) {
@@ -69,9 +79,9 @@ async function handleSyncStart(msg) {
 
     // Wait for the sync tab page + video player to initialise
     await waitForTabLoad(syncTab.id);
-    await sleep(2000);
+    await waitForVideo(syncTab.id);
 
-    // Sync the timeline
+    // Sync the timeline: reads original's CURRENT time, accounts for load delay
     const syncResult = await syncTimeline(offsetMs);
     if (!syncResult.success) return syncResult;
 

@@ -3,7 +3,7 @@
   "name": "Audio Sync",
   "version": "1.1.0",
   "description": "Manually sync desynced audio on video sites by adjusting audio delay",
-  "permissions": ["activeTab", "tabs"],
+  "permissions": ["activeTab", "tabs", "storage"],
   "action": {
     "default_popup": "popup.html",
     "default_title": "Audio Sync"

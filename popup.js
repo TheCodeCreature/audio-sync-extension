@@ -32,6 +32,9 @@ async function sendToBackground(message) {
 /* ── actions ── */
 
 async function applyOffset(ms) {
+  // Persist the offset
+  await chrome.storage.local.set({ offsetMs: ms });
+
   if (!syncing) {
     // First apply – start the sync session
     showStatus("Opening sync tab…", "");
@@ -68,6 +71,7 @@ async function applyOffset(ms) {
 
 async function resetSync() {
   offsetInput.value = 0;
+  await chrome.storage.local.set({ offsetMs: 0 });
   if (syncing) {
     await sendToBackground({ type: "SYNC_STOP" });
     syncing = false;
@@ -78,6 +82,10 @@ async function resetSync() {
 /* ── load current state ── */
 
 async function loadCurrentStatus() {
+  // Restore persisted offset
+  const stored = await chrome.storage.local.get({ offsetMs: 0 });
+  offsetInput.value = stored.offsetMs;
+
   const status = await sendToBackground({ type: "SYNC_STATUS" });
   if (status && status.active) {
     syncing = true;
@@ -98,11 +106,11 @@ resetBtn.addEventListener("click", () => {
 });
 
 increaseBtn.addEventListener("click", () => {
-  offsetInput.value = (parseInt(offsetInput.value, 10) || 0) + 100;
+  offsetInput.value = (parseInt(offsetInput.value, 10) || 0) + 1000;
 });
 
 decreaseBtn.addEventListener("click", () => {
-  offsetInput.value = (parseInt(offsetInput.value, 10) || 0) - 100;
+  offsetInput.value = (parseInt(offsetInput.value, 10) || 0) - 1000;
 });
 
 offsetInput.addEventListener("keydown", (e) => {
