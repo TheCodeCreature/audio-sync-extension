@@ -57,8 +57,8 @@ async function handleSyncStart(msg) {
     // Duplicate the original tab
     const syncTab = await chrome.tabs.duplicate(tabId);
 
-    // Mute the original tab (user watches here, hears nothing)
-    await chrome.tabs.update(tabId, { muted: true });
+    // Mute the sync tab (audio comes from original, video from sync)
+    await chrome.tabs.update(syncTab.id, { muted: true });
 
     state = {
       originalTabId: tabId,
@@ -136,9 +136,6 @@ async function cleanupSync() {
   if (state.syncTabId !== null) {
     try { await chrome.tabs.remove(state.syncTabId); } catch (_) { }
   }
-  if (state.originalTabId !== null) {
-    try { await chrome.tabs.update(state.originalTabId, { muted: false }); } catch (_) { }
-  }
   state = { originalTabId: null, syncTabId: null, offsetMs: 0, active: false };
 }
 
@@ -146,9 +143,6 @@ async function cleanupSync() {
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   if (tabId === state.syncTabId) {
-    if (state.originalTabId !== null) {
-      chrome.tabs.update(state.originalTabId, { muted: false }).catch(() => {});
-    }
     state = { originalTabId: null, syncTabId: null, offsetMs: 0, active: false };
   }
 });
